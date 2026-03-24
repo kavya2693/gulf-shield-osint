@@ -489,9 +489,60 @@ elif page == "SAR Viewer":
                         "```bash\ncd gulf-shield-osint\npython -m src.training.sar_change_detector\n```"
                     )
 
+    # Demo with synthetic data
+    st.markdown("---")
+    st.markdown("### Quick Demo (Synthetic Data)")
+    if st.button("Run Demo on Synthetic SAR Pair"):
+        demo_before = Path("data/satellite/synthetic/val/before/0000.png")
+        demo_after = Path("data/satellite/synthetic/val/after/0000.png")
+        sar_model = Path("models/sar_detector/best_model.pt")
+
+        if demo_before.exists() and demo_after.exists():
+            demo_col1, demo_col2 = st.columns(2)
+            with demo_col1:
+                st.image(str(demo_before), caption="Before (T1)", use_container_width=True)
+            with demo_col2:
+                st.image(str(demo_after), caption="After (T2)", use_container_width=True)
+
+            if sar_model.exists():
+                try:
+                    import torch
+                    import numpy as np
+                    from src.training.sar_change_detector import SARChangeTrainer
+                    trainer = SARChangeTrainer()
+                    trainer.setup_model()
+                    trainer.model.load_state_dict(
+                        torch.load(str(sar_model), weights_only=True, map_location="cpu")
+                    )
+                    pred_mask, summary = trainer.predict(str(demo_before), str(demo_after))
+
+                    colored = np.zeros((*pred_mask.shape, 3), dtype=np.uint8)
+                    color_map_dict = {
+                        1: [255, 0, 0], 2: [255, 165, 0],
+                        3: [255, 255, 0], 4: [148, 0, 211],
+                    }
+                    for cls_id, color in color_map_dict.items():
+                        colored[pred_mask == cls_id] = color
+
+                    st.image(colored, caption="Predicted Changes", use_container_width=True)
+                    st.markdown("### Change Summary")
+                    summary_cols = st.columns(4)
+                    idx = 0
+                    for change_type, pct in summary.items():
+                        if change_type != "no_change":
+                            with summary_cols[idx % 4]:
+                                st.metric(change_type.replace("_", " ").title(), f"{pct:.1f}%")
+                            idx += 1
+                except Exception as e:
+                    st.error(f"Error: {e}")
+            else:
+                st.warning("SAR model not trained. Train it first to see predictions.")
+        else:
+            st.warning("No synthetic data. Run: `python -c \"from src.training.sar_change_detector import generate_synthetic_sar_data; generate_synthetic_sar_data()\"`")
+
     # Instructions
     st.markdown("---")
-    st.markdown("### How to Get SAR Data")
+    st.markdown("### How to Get Real SAR Data")
     st.markdown("""
     1. Go to [Copernicus Browser](https://dataspace.copernicus.eu/browser/)
     2. Search for **Sentinel-1 GRD** images over your area of interest
@@ -500,6 +551,14 @@ elif page == "SAR Viewer":
 
     **Tip:** Focus on UAE borders, Yemen, or Saudi Arabia for Gulf-relevant analysis.
     The model is optimized for **arid/desert terrain** — this is the USP.
+
+    **Available AOIs in the downloader:**
+    - UAE Eastern Border
+    - Yemen Marib Region
+    - Saudi-Yemen Border
+    - Aden Port Area
+    - Strait of Hormuz
+    - Southern Red Sea / Bab el-Mandeb
     """)
 
 
