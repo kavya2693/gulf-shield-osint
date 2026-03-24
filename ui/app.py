@@ -110,6 +110,35 @@ def get_alerts_df():
     return df
 
 
+def _demo_classify(text):
+    """Keyword-based demo classifier when no model is trained."""
+    military_kw = ["تحرك", "قوات", "جيش", "انتشار", "تعزيز", "رتل"]
+    equipment_kw = ["طائر", "مسير", "صاروخ", "دبابة", "مدرع", "سفين"]
+    escalation_kw = ["قصف", "غارة", "اشتباك", "هجوم", "تفجير", "معركة"]
+    casualty_kw = ["شهيد", "قتيل", "جريح", "إصابة", "ضحايا", "مقتل"]
+    political_kw = ["بيان", "مفاوضات", "سياسي", "دبلوماسي", "وزير", "مجلس"]
+
+    scores = {
+        "military_movement": sum(1 for kw in military_kw if kw in text) * 0.15,
+        "equipment_sighting": sum(1 for kw in equipment_kw if kw in text) * 0.15,
+        "conflict_escalation": sum(1 for kw in escalation_kw if kw in text) * 0.15,
+        "casualty_report": sum(1 for kw in casualty_kw if kw in text) * 0.15,
+        "political_statement": sum(1 for kw in political_kw if kw in text) * 0.15,
+        "irrelevant": 0.1,
+    }
+
+    total = sum(scores.values()) or 1
+    scores = {k: round(v / total, 4) for k, v in scores.items()}
+
+    best = max(scores, key=scores.get)
+    return [{
+        "text": text[:100],
+        "label": best,
+        "confidence": scores[best],
+        "all_scores": scores,
+    }]
+
+
 # ─── Sidebar ───
 with st.sidebar:
     st.markdown('<p class="header-title">GULF SHIELD</p>', unsafe_allow_html=True)
@@ -387,39 +416,6 @@ elif page == "OSINT Analyzer":
                     "osint_results.csv",
                     "text/csv",
                 )
-
-
-def _demo_classify(text):
-    """Keyword-based demo classifier when no model is trained."""
-    from src.preprocessing.arabic_preprocessor import ArabicPreprocessor
-
-    preprocessor = ArabicPreprocessor()
-
-    military_kw = ["تحرك", "قوات", "جيش", "انتشار", "تعزيز", "رتل"]
-    equipment_kw = ["طائر", "مسير", "صاروخ", "دبابة", "مدرع", "سفين"]
-    escalation_kw = ["قصف", "غارة", "اشتباك", "هجوم", "تفجير", "معركة"]
-    casualty_kw = ["شهيد", "قتيل", "جريح", "إصابة", "ضحايا", "مقتل"]
-    political_kw = ["بيان", "مفاوضات", "سياسي", "دبلوماسي", "وزير", "مجلس"]
-
-    scores = {
-        "military_movement": sum(1 for kw in military_kw if kw in text) * 0.15,
-        "equipment_sighting": sum(1 for kw in equipment_kw if kw in text) * 0.15,
-        "conflict_escalation": sum(1 for kw in escalation_kw if kw in text) * 0.15,
-        "casualty_report": sum(1 for kw in casualty_kw if kw in text) * 0.15,
-        "political_statement": sum(1 for kw in political_kw if kw in text) * 0.15,
-        "irrelevant": 0.1,
-    }
-
-    total = sum(scores.values()) or 1
-    scores = {k: round(v / total, 4) for k, v in scores.items()}
-
-    best = max(scores, key=scores.get)
-    return [{
-        "text": text[:100],
-        "label": best,
-        "confidence": scores[best],
-        "all_scores": scores,
-    }]
 
 
 # ═══════════════════════════════════════════
