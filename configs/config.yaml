@@ -1,0 +1,77 @@
+# Gulf Shield OSINT Configuration
+
+project:
+  name: "Gulf Shield OSINT"
+  version: "0.1.0"
+
+# Telegram Data Collection
+collector:
+  telegram:
+    api_id: ${TELEGRAM_API_ID}
+    api_hash: ${TELEGRAM_API_HASH}
+    channels:
+      # Add public Arabic channels here
+      - "example_channel_1"
+      - "example_channel_2"
+    max_messages_per_channel: 5000
+    languages: ["ar"]
+
+  batch_size: 100
+  save_interval: 500
+
+# Arabic Classifier
+arabic_model:
+  base_model: "CAMeL-Lab/bert-base-arabic-camelbert-mix"
+  num_labels: 6
+  labels:
+    - "military_movement"
+    - "equipment_sighting"
+    - "conflict_escalation"
+    - "casualty_report"
+    - "political_statement"
+    - "irrelevant"
+
+  training:
+    epochs: 10
+    batch_size: 16
+    learning_rate: 2.0e-5
+    max_length: 256
+    lora_r: 16
+    lora_alpha: 32
+    lora_dropout: 0.1
+    warmup_ratio: 0.1
+    weight_decay: 0.01
+    eval_split: 0.15
+
+# SAR Change Detection
+sar_model:
+  encoder: "resnet34"
+  input_channels: 2  # two timestamps
+  output_classes: 5
+  classes:
+    - "no_change"
+    - "new_construction"
+    - "vehicle_activity"
+    - "road_change"
+    - "fortification"
+
+  training:
+    epochs: 50
+    batch_size: 8
+    learning_rate: 1.0e-4
+    image_size: 256
+    augment: true
+
+# Inference
+inference:
+  confidence_threshold: 0.7
+  alert_threshold: 0.85
+  batch_size: 32
+
+# Dashboard
+dashboard:
+  host: "0.0.0.0"
+  port: 8501
+  map_center: [24.4539, 54.3773]  # Abu Dhabi
+  map_zoom: 6
+  refresh_interval: 300  # seconds
